@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raja Gam 007</title>
+    <style>
+        :root { --yellow: #FFD700; --red: #FF4444; --green: #2ecc71; --blue: #3498db; --dark: #000; --orange: #f39c12; --purple: #9b59b6; }
+        body { background-color: var(--yellow); font-family: 'Arial', sans-serif; margin: 0; padding: 10px; text-align: center; }
+        
+        #loginPage { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--yellow); z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .login-box { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.2); width: 80%; max-width: 350px; }
+
+        .header { background: var(--dark); color: #fff; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
+        .period-box { background: #333; color: var(--yellow); padding: 5px; font-size: 14px; border-radius: 5px; }
+        .wallet-box { font-size: 22px; color: var(--yellow); font-weight: bold; }
+
+        #timer { font-size: 55px; font-weight: bold; color: var(--red); margin: 5px 0; text-shadow: 2px 2px #000; }
+        .lock-msg { color: #fff; background: var(--red); display: none; padding: 5px; border-radius: 5px; font-weight: bold; margin-bottom: 10px; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+        .bet-card { background: white; padding: 12px; border-radius: 8px; border: 1px solid #333; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .bet-card:active { transform: scale(0.95); }
+        .numbers-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; background: #fff; padding: 10px; border-radius: 10px; margin-bottom: 10px; }
+        
+        .history-panel { background: #fff; padding: 10px; border-radius: 10px; margin: 15px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: left; }
+        .hist-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 5px; }
+        .hist-table th { background: #000; color: #fff; padding: 8px; text-align: left; }
+        .hist-table td { border-bottom: 1px solid #ddd; padding: 8px; font-weight: bold;}
+        
+        .status-Pending { color: orange; }
+        .status-Success { color: green; }
+        .status-Rejected { color: red; }
+
+        .btn { width: 100%; padding: 15px; margin: 5px 0; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; color: white; cursor: pointer; display: block; text-decoration: none; box-sizing: border-box;}
+        .btn-deposit { background: var(--red); }
+        .btn-withdraw { background: var(--green); }
+        .btn-gift { background: var(--purple); }
+        .btn-refer { background: #e67e22; }
+        .btn-telegram { background: #0088cc; }
+
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+                 background: white; padding: 20px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.5); width: 85%; z-index: 100; max-height: 85vh; overflow-y: auto; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 99; }
+        input { width: 90%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; }
+    </style>
+</head>
+<body onload="checkLogin()">
+
+    <div id="loginPage">
+        <div class="login-box">
+            <h2>RAJA GAM 007</h2>
+            <input type="number" id="userPhone" placeholder="Mobile Number">
+            <input type="password" id="userPass" placeholder="Password">
+            <input type="text" id="referCodeInput" placeholder="Refer Code (Optional)">
+            <button class="btn btn-withdraw" onclick="handleAuth()">LOGIN / REGISTER</button>
+            <p style="font-size: 12px; color: #666;">New users get ₹25 Bonus!</p>
+        </div>
+    </div>
+
+    <div id="gameContent" style="display:none;">
+        <div class="header">
+            <div style="text-align: left;">
+                <h2 style="margin:0; font-size: 18px;">RAJA GAM 007</h2>
+                <div class="period-box">ID: <span id="periodNum">...</span></div>
+            </div>
+            <div class="wallet-box">₹<span id="balance">0</span></div>
+            <button onclick="logout()" style="background:var(--red); border:none; color:white; font-size:10px; padding:5px; border-radius:5px;">Logout</button>
+        </div>
+
+        <div id="timer">0s</div>
+        <div id="lockMsg" class="lock-msg">🔒 BETTING LOCKED (10s)</div>
+
+        <div style="margin-bottom: 10px;">
+            <label style="font-weight:bold; font-size:12px;">BET AMOUNT:</label>
+            <input type="number" id="betAmount" value="5" min="5" style="width: 80px; padding: 8px; text-align: center; font-weight: bold;">
+        </div>
+
+        <div class="grid-container">
+            <div class="bet-card" onclick="placeBet('Tiger', 'animal')">🐯<br>Tiger</div>
+            <div class="bet-card" onclick="placeBet('Fox', 'animal')">🦊<br>Lomdi</div>
+            <div class="bet-card" onclick="placeBet('Dog', 'animal')">🐶<br>Dog</div>
+        </div>
+        <div class="grid-container">
+            <div class="bet-card" style="background:var(--red); color:white" onclick="placeBet('Red', 'color')">Red</div>
+            <div class="bet-card" style="background:var(--green); color:white" onclick="placeBet('Green', 'color')">Green</div>
+            <div class="bet-card" style="background:var(--blue); color:white" onclick="placeBet('Blue', 'color')">Blue</div>
+        </div>
+        <div class="numbers-grid" id="numberButtons"></div>
+
+        <button class="btn btn-deposit" onclick="showModal('depositModal')">💰 DEPOSIT</button>
+        <button class="btn btn-withdraw" onclick="showModal('withdrawModal')">🏦 WITHDRAW</button>
+        <button class="btn btn-refer" onclick="showModal('referModal')">👥 REFER & EARN</button>
+        <button class="btn btn-gift" onclick="showModal('giftModal')">🎁 GIFT CODE</button>
+        <a href="https://t.me/VIPGIFTCOD110" target="_blank" class="btn btn-telegram">📢 JOIN OFFICIAL CHANNEL</a>
+
+        <div class="history-panel">
+            <strong>📊 Game History</strong>
+            <table class="hist-table">
+                <thead><tr><th>Period</th><th>Ans</th><th>Col</th><th>Num</th></tr></thead>
+                <tbody id="gameHistory"></tbody>
+            </table>
+        </div>
+
+        <div class="history-panel">
+            <strong>💰 Transaction History</strong>
+            <table class="hist-table">
+                <thead><tr><th>Type</th><th>Amt</th><th>Status</th></tr></thead>
+                <tbody id="transHistory"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="withdrawModal" class="modal">
+        <h3>Withdraw (Min ₹200)</h3>
+        <input type="text" id="wBankDetails" placeholder="Enter UPI ID or Bank Details">
+        <input type="number" id="wAmount" placeholder="Amount (Min 200)">
+        <button class="btn btn-withdraw" onclick="submitWithdraw()">Withdraw Now</button>
+        <button onclick="closeModals()">Cancel</button>
+    </div>
+
+    <div id="depositModal" class="modal">
+        <h3>Deposit</h3>
+        <p style="font-size:12px; color:red;">Get ₹50 Refer Bonus on ₹500 Deposit!</p>
+        <input type="number" id="depAmount" placeholder="Amount (Min 100)">
+        <button onclick="generateQR()" style="padding:10px; background:black; color:white; width:100%; border-radius:5px;">Show QR</button>
+        <div id="qrArea"></div>
+        <input type="text" id="utr" placeholder="12 Digit UTR Number">
+        <button class="btn btn-deposit" onclick="submitDeposit()">Submit Deposit</button>
+        <button onclick="closeModals()">Close</button>
+    </div>
+
+    <div id="referModal" class="modal">
+        <h3>👥 Refer & Earn</h3>
+        <p>Invite friends and get <b>₹50</b> when they deposit <b>₹500+</b>.</p>
+        <p style="font-size:12px; color:blue;">Your Referral Link:</p>
+        <div style="background:#eee; padding:10px; border-radius:5px; font-size:11px; word-break: break-all;" id="referLinkText">---</div>
+        <button class="btn btn-refer" onclick="copyReferLink()">Copy Referral Link</button>
+        <button onclick="closeModals()">Close</button>
+    </div>
+
+    <div id="giftModal" class="modal">
+        <h3>🎁 Gift Code</h3>
+        <input type="text" id="giftCodeInput" placeholder="Enter Code">
+        <button class="btn btn-gift" onclick="claimGift()">Claim</button>
+        <button onclick="closeModals()">Close</button>
+    </div>
+
+    <div class="overlay" onclick="closeModals()"></div>
+
+    <script>
+        let balance = 0;
+        let activeBets = [];
+        let isLocked = false;
+        let currentUser = "";
+
+        // Referral Link Logic
+        function getUrlVars() {
+            let vars = {};
+            window.location.href.replace(/[?&]+([^=&]+)=([^&]*)/gi, function(m,key,value) {
+                vars[key] = value;
+            });
+            return vars;
+        }
+
+        function handleAuth() {
+            let phone = document.getElementById('userPhone').value;
+            let pass = document.getElementById('userPass').value;
+            let refBy = document.getElementById('referCodeInput').value;
+            
+            if(phone.length < 10) return alert("Sahi Number Dalein!");
+            
+            let savedPass = localStorage.getItem('pass_' + phone);
+            if(savedPass) {
+                if(savedPass !== pass) return alert("Wrong Password!");
+            } else {
+                localStorage.setItem('pass_' + phone, pass);
+                localStorage.setItem('bal_' + phone, 25); 
+                if(refBy) localStorage.setItem('refBy_' + phone, refBy);
+                alert("Registered! You got ₹25 Welcome Bonus.");
+            }
+            localStorage.setItem('currentUser', phone);
+            checkLogin();
+        }
+
+        function checkLogin() { 
+            // Auto-fill Refer Code from Link
+            let refParam = getUrlVars()["ref"];
+            if(refParam && !localStorage.getItem('currentUser')) {
+                document.getElementById('referCodeInput').value = refParam;
+            }
+
+            currentUser = localStorage.getItem('currentUser');
+            if(currentUser) { 
+                balance = parseInt(localStorage.getItem('bal_' + currentUser)) || 0; 
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('gameContent').style.display = 'block';
+                
+                // Set Referral Link
+                let baseUrl = window.location.href.split('?')[0];
+                document.getElementById('referLinkText').innerText = baseUrl + "?ref=" + currentUser;
+                
+                renderNumbers();
+                updateUI();
+                loadGameHistory();
+                syncLoop();
+            } 
+        }
+
+        function copyReferLink() {
+            let link = document.getElementById('referLinkText').innerText;
+            navigator.clipboard.writeText(link).then(() => {
+                alert("Referral Link Copied!");
+            });
+        }
+
+        function renderNumbers() {
+            let h = "";
+            for(let i=0; i<10; i++) h += `<div class="bet-card" onclick="placeBet(${i}, 'number')">${i}</div>`;
+            document.getElementById('numberButtons').innerHTML = h;
+        }
+
+        function syncLoop() {
+            setInterval(() => {
+                let now = new Date();
+                let sec = now.getSeconds();
+                let timeLeft = sec >= 30 ? 60 - sec : 30 - sec;
+                document.getElementById('timer').innerText = timeLeft + "s";
+                let pID = "P" + now.getHours() + now.getMinutes() + (sec >= 30 ? "2" : "1");
+                document.getElementById('periodNum').innerText = pID;
+
+                if(timeLeft <= 10) { 
+                    isLocked = true; 
+                    document.getElementById('lockMsg').style.display = 'block'; 
+                } else {
+                    if(isLocked && activeBets.length > 0) { processGameResult(pID); }
+                    isLocked = false;
+                    document.getElementById('lockMsg').style.display = 'none';
+                }
+            }, 1000);
+        }
+
+        function placeBet(item, type) {
+            if(isLocked) return alert("Betting Locked!");
+            let amt = parseInt(document.getElementById('betAmount').value);
+            if(balance < amt) return alert("Low Balance!");
+
+            balance -= amt;
+            localStorage.setItem('bal_' + currentUser, balance);
+            activeBets.push({ item, amt, type });
+            updateUI();
+        }
+
+        function processGameResult(pID) {
+            let winA = ['Tiger', 'Fox', 'Dog'][Math.floor(Math.random()*3)];
+            let winC = ['Red', 'Green', 'Blue'][Math.floor(Math.random()*3)];
+            let winN = Math.floor(Math.random()*10);
+
+            let winAmt = 0;
+            activeBets.forEach(b => {
+                if(b.item == winA || b.item == winC || b.item == winN) {
+                    winAmt += (b.type == 'number' ? b.amt * 9 : b.amt * 2);
+                }
+            });
+
+            if(winAmt > 0) {
+                balance += winAmt;
+                localStorage.setItem('bal_' + currentUser, balance);
+                alert("Won ₹" + winAmt);
+            }
+
+            let h = JSON.parse(localStorage.getItem('ghist') || "[]");
+            h.unshift({pID, winA, winC, winN});
+            localStorage.setItem('ghist', JSON.stringify(h.slice(0,10)));
+            
+            activeBets = [];
+            updateUI();
+            loadGameHistory();
+        }
+
+        function loadGameHistory() {
+            let h = JSON.parse(localStorage.getItem('ghist') || "[]");
+            document.getElementById('gameHistory').innerHTML = h.map(x => `<tr><td>${x.pID}</td><td>${x.winA}</td><td>${x.winC}</td><td>${x.winN}</td></tr>`).join('');
+        }
+
+        function updateUI() {
+            document.getElementById('balance').innerText = balance;
+            let trans = JSON.parse(localStorage.getItem('trans_' + currentUser) || "[]");
+            document.getElementById('transHistory').innerHTML = trans.map(t => `
+                <tr><td>${t.type}</td><td>₹${t.amt}</td><td class="status-${t.status}">${t.status}</td></tr>
+            `).join('');
+        }
+
+        function submitWithdraw() {
+            let amt = parseInt(document.getElementById('wAmount').value);
+            let details = document.getElementById('wBankDetails').value;
+            if(!details) return alert("Please enter Bank/UPI details!");
+            if(amt < 200 || balance < amt) return alert("Check Balance/Amount!");
+            
+            balance -= amt;
+            localStorage.setItem('bal_' + currentUser, balance);
+            saveTrans('Withdraw', amt, 'Pending');
+            alert("Withdrawal Requested to: " + details);
+            closeModals();
+        }
+
+        function submitDeposit() {
+            let amt = parseInt(document.getElementById('depAmount').value);
+            let utr = document.getElementById('utr').value;
+            if(amt < 100 || utr.length < 12) return alert("Invalid Details!");
+
+            if(amt >= 500) {
+                let referer = localStorage.getItem('refBy_' + currentUser);
+                if(referer) {
+                    let refBal = parseInt(localStorage.getItem('bal_' + referer)) || 0;
+                    localStorage.setItem('bal_' + referer, refBal + 50);
+                }
+            }
+
+            saveTrans('Deposit', amt, 'Pending');
+            alert("Deposit Requested!");
+            closeModals();
+        }
+
+        function saveTrans(type, amt, status) {
+            let trans = JSON.parse(localStorage.getItem('trans_' + currentUser) || "[]");
+            trans.unshift({type, amt, status});
+            localStorage.setItem('trans_' + currentUser, JSON.stringify(trans.slice(0, 5)));
+            updateUI();
+        }
+
+        function generateQR() {
+            let amt = document.getElementById('depAmount').value || 100;
+            document.getElementById('qrArea').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=samirteredar9842@axl%26am=${amt}%26cu=INR">`;
+        }
+
+        function showModal(id) { document.getElementById(id).style.display = 'block'; document.querySelector('.overlay').style.display = 'block'; }
+        function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.querySelector('.overlay').style.display = 'none'; }
+        function logout() { localStorage.removeItem('currentUser'); location.reload(); }
+    </script>
+</body>
+</html>
